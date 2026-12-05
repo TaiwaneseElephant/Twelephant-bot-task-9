@@ -61,7 +61,7 @@ def ChangeClass(element:str, changetable:dict, addclass:bool = true):
         element += newclasstext
     return element.rstrip()
 
-def pageprocess(text:str, table:dict, table:dict, template:str, addrule, target_classes:set, ignore_tags:str = None):
+def pageprocess(text:str, template:str, table:dict, addrule, target_classes:set, ignore_tags:str = None):
     content = text
     if ignore_tags is not None:
         content = content.replace("&#x2060;", "")
