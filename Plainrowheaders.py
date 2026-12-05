@@ -38,17 +38,19 @@ def save(site, page, func = lambda x:x, summary:str = "", max_retry_times:int = 
     print(f"The attempt to edit the page '{page.title()}' was stopped because of the error.", flush=True)
     return False
 
-def ChangeClass(element, addclasses:set = None, removeclasses:set = None, classes:set = None):
-    if classes is None:
-        classtext = CLASS_PATTERN.search(element)
-        if classtext is None:
-            classes = set()
-        else:
-            classes = set(classtext.group(1).split())
-    if removeclasses is not None:
-        classes = classes - removeclasses
-    if addclasses is not None:
-        classes.update(addclasses)
+def GetClasses(element:str):
+    classtext = CLASS_PATTERN.search(element)
+    if classtext is None:
+        return set()
+    else:
+        return set(classtext.group(1).split())
+
+def ChangeClass(element:str, changetable:dict):
+    classes = GetClasses(element)
+    for oldclass, newclass in changetable.items():
+        if oldclass in classes:
+            classes.remove(oldclass)
+            classes.add(newclass)
     if len(classes) > 0:
         newclasstext = f' class="{" ".join(classes)}"'
     else:
@@ -58,7 +60,7 @@ def ChangeClass(element, addclasses:set = None, removeclasses:set = None, classe
         element += newclasstext
     return element.rstrip()
 
-def pageprocess(text:str, table:dict, template:str, addrule, target_classes:set, ignore_tags:str = None):
+def pageprocess(text:str, table:dict, table:dict, template:str, addrule, target_classes:set, ignore_tags:str = None):
     content = text
     if ignore_tags is not None:
         content = content.replace("&#x2060;", "")
@@ -68,7 +70,7 @@ def pageprocess(text:str, table:dict, template:str, addrule, target_classes:set,
             return f"&#x2060;{len(temp)}&#x2060;"
         content = re.sub(rf"<({ignore_tags})(?: [^>\n/]*)?>[\s\S]*?</\1 *>", remove_ignore_tags, content, flags=re.IGNORECASE)
     addtemplate = addrule.search(content) is not None
-    content = re.sub(r"((?:^|\n)\s*\{\| *)(.*=.*)", lambda match : f"{addtemplate &　target_classes & set(match.group(2).strip())? template : \"\"}{match.group(1)}{ChangeClass(set(match.group(2).strip()), removeclasses=target_classes)}", content, flags=re.IGNORECASE)
+    content = re.sub(r"((?:^|\n)\s*\{\| *)(.*=.*)", lambda match : f"{addtemplate & (target_classes & GetClasses(match.group(2)))? template : \"\"}{match.group(1)}{ChangeClass(match.group(2), table)}", content, flags=re.IGNORECASE)
     if ignore_tags is not None:
         for i in range(len(temp)):
             content = content.replace(f"&#x2060;{i + 1}&#x2060;", temp[i], 1)
@@ -82,17 +84,19 @@ def main():
             print("Stop.")
             return
         template = config["template"]
+        table = config["table"]
         addrule = re.complie(config["addrule"])
         target_classes = set(config["target classes"])
         ignore_tags = "|".join(config["ignore tags"])
         query = config["query"]
+        namespaces = config["namespaces"]
         summary = config["summary"]
     except:
         print("Failed to load config.")
         return
     t = 0
-    for page in pagegenerators.SearchPageGenerator(query, site=site, content=True):
-        success = save(site, page, pageprocess, summary, template=template, addrule=addrule, target_classes=target_classes, ignore_tags = ignore_tags)
+    for page in pagegenerators.SearchPageGenerator(query, site=site, namespaces=namespaces, content=True):
+        success = save(site, page, pageprocess, summary, template=template, table=table, addrule=addrule, target_classes=target_classes, ignore_tags=ignore_tags)
         if success:
             t += 1
             if t % 10 == 0:
@@ -102,6 +106,7 @@ def main():
                         print("Stop.")
                         return
                     template = config["template"]
+                    table = config["table"]
                     addrule = re.compile(config["addrule"])
                     target_classes = set(config["target classes"])
                     ignore_tags = "|".join(config["ignore tags"])
