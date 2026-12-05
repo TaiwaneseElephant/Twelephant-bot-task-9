@@ -58,7 +58,7 @@ def ChangeClass(element, addclasses:set = None, removeclasses:set = None, classe
         element += newclasstext
     return element.rstrip()
 
-def pageprocess(text:str, table:dict, template:str, target_classes:set, ignore_tags:str = None):
+def pageprocess(text:str, table:dict, template:str, addrule, target_classes:set, ignore_tags:str = None):
     content = text
     if ignore_tags is not None:
         content = content.replace("&#x2060;", "")
@@ -67,7 +67,8 @@ def pageprocess(text:str, table:dict, template:str, target_classes:set, ignore_t
             temp.append(match.group())
             return f"&#x2060;{len(temp)}&#x2060;"
         content = re.sub(rf"<({ignore_tags})(?: [^>\n/]*)?>[\s\S]*?</\1 *>", remove_ignore_tags, content, flags=re.IGNORECASE)
-    content = re.sub(r"((?:^|\n)\s*\{\| *)(.*=.*)", lambda match : f"{target_classes & set(match.group(2).strip())? template : \"\"}{match.group(1)}{ChangeClass(set(match.group(2).strip()), removeclasses=target_classes)}", content, flags=re.IGNORECASE)
+    addtemplate = addrule.search(content) is not None
+    content = re.sub(r"((?:^|\n)\s*\{\| *)(.*=.*)", lambda match : f"{addtemplate &　target_classes & set(match.group(2).strip())? template : \"\"}{match.group(1)}{ChangeClass(set(match.group(2).strip()), removeclasses=target_classes)}", content, flags=re.IGNORECASE)
     if ignore_tags is not None:
         for i in range(len(temp)):
             content = content.replace(f"&#x2060;{i + 1}&#x2060;", temp[i], 1)
@@ -81,6 +82,7 @@ def main():
             print("Stop.")
             return
         template = config["template"]
+        addrule = re.complie(config["addrule"])
         target_classes = set(config["target classes"])
         ignore_tags = "|".join(config["ignore tags"])
         query = config["query"]
@@ -90,7 +92,7 @@ def main():
         return
     t = 0
     for page in pagegenerators.SearchPageGenerator(query, site=site, content=True):
-        success = save(site, page, pageprocess, summary, template=template, target_classes=target_classes, ignore_tags = ignore_tags)
+        success = save(site, page, pageprocess, summary, template=template, addrule=addrule, target_classes=target_classes, ignore_tags = ignore_tags)
         if success:
             t += 1
             if t % 10 == 0:
@@ -100,6 +102,7 @@ def main():
                         print("Stop.")
                         return
                     template = config["template"]
+                    addrule = re.compile(config["addrule"])
                     target_classes = set(config["target classes"])
                     ignore_tags = "|".join(config["ignore tags"])
                     summary = config["summary"]
