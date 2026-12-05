@@ -86,7 +86,7 @@ def main():
             return
         template = config["template"]
         table = config["table"]
-        addrule = re.complie(config["addrule"])
+        addrule = re.compile(config["addrule"])
         target_classes = set(config["target classes"])
         ignore_tags = "|".join(config["ignore tags"])
         query = config["query"]
