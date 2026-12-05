@@ -45,12 +45,13 @@ def GetClasses(element:str):
     else:
         return set(classtext.group(1).split())
 
-def ChangeClass(element:str, changetable:dict):
+def ChangeClass(element:str, changetable:dict, addclass:bool = true):
     classes = GetClasses(element)
     for oldclass, newclass in changetable.items():
         if oldclass in classes:
             classes.remove(oldclass)
-            classes.add(newclass)
+            if addclass:
+                classes.add(newclass)
     if len(classes) > 0:
         newclasstext = f' class="{" ".join(classes)}"'
     else:
@@ -69,8 +70,8 @@ def pageprocess(text:str, table:dict, table:dict, template:str, addrule, target_
             temp.append(match.group())
             return f"&#x2060;{len(temp)}&#x2060;"
         content = re.sub(rf"<({ignore_tags})(?: [^>\n/]*)?>[\s\S]*?</\1 *>", remove_ignore_tags, content, flags=re.IGNORECASE)
-    addtemplate = addrule.search(content) is not None
-    content = re.sub(r"((?:^|\n)\s*\{\| *)(.*=.*)", lambda match : f"{addtemplate & (target_classes & GetClasses(match.group(2)))? template : \"\"}{match.group(1)}{ChangeClass(match.group(2), table)}", content, flags=re.IGNORECASE)
+    add = addrule.search(content) is not None
+    content = re.sub(r"((?:^|\n)\s*\{\| *)(.*=.*)", lambda match : f"{add & (target_classes & GetClasses(match.group(2)))? template : \"\"}{match.group(1)}{ChangeClass(match.group(2), table, add)}", content, flags=re.IGNORECASE)
     if ignore_tags is not None:
         for i in range(len(temp)):
             content = content.replace(f"&#x2060;{i + 1}&#x2060;", temp[i], 1)
