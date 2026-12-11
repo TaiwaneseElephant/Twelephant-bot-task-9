@@ -10,7 +10,7 @@ def save(site, page, func = lambda x:x, summary:str = "", max_retry_times:int = 
       return False
     for _ in range(max_retry_times):
         try:
-            page.text = func(original_text, **kargs)
+            page.text = func(site, original_text, **kargs)
             if page.text != original_text:
                 page.save(summary, minor = True, bot=True)
                 return True
@@ -38,15 +38,15 @@ def save(site, page, func = lambda x:x, summary:str = "", max_retry_times:int = 
     print(f"The attempt to edit the page '{page.title()}' was stopped because of the error.", flush=True)
     return False
 
-def GetClasses(element:str):
+def GetClasses(site, title:str, element:str):
     classtext = CLASS_PATTERN.search(element)
     if classtext is None:
         return []
     else:
-        return classtext.group(1).split()
+        return site.expand_text(classtext.group(1)).split()
 
-def ChangeClass(element:str, changetable:dict, addclass:bool = True):
-    classes = GetClasses(element)
+def ChangeClass(site, title:str, element:str, changetable:dict, addclass:bool = True):
+    classes = GetClasses(site, title, element)
     for oldclass, newclass in changetable.items():
         if oldclass in classes:
             classes.remove(oldclass)
@@ -61,7 +61,7 @@ def ChangeClass(element:str, changetable:dict, addclass:bool = True):
         element += newclasstext
     return element.rstrip()
 
-def pageprocess(text:str, template:str, table:dict, addrule, target_class:str, ignore_tags:str = None):
+def pageprocess(site, title:str, text:str, template:str, table:dict, addrule, target_class:str, ignore_tags:str = None):
     content = text
     if ignore_tags is not None:
         content = content.replace("&#x2060;", "")
@@ -71,7 +71,8 @@ def pageprocess(text:str, template:str, table:dict, addrule, target_class:str, i
             return f"&#x2060;{len(temp)}&#x2060;"
         content = re.sub(rf"<({ignore_tags})(?: [^>\n/]*)?>[\s\S]*?</\1 *>", remove_ignore_tags, content, flags=re.IGNORECASE)
     add = addrule.search(content) is not None
-    content = re.sub(r"((?:^|\n)\s*\{\| *)(.*=.*)", lambda match : f"{template if add and (target_class in GetClasses(match.group(2))) else ''}{match.group(1)}{ChangeClass(match.group(2), table, add)}", content, flags=re.IGNORECASE)
+    content = re.sub(r"((?:^|\n)\s*\{\| *)(.*=.*)", lambda match : f"{template if add and (target_class in GetClasses(site, title, match.group(2))) else ''}\
+    {match.group(1)}{ChangeClass(site, title, match.group(2), table, add)}", content, flags=re.IGNORECASE)
     if ignore_tags is not None:
         for i in range(len(temp)):
             content = content.replace(f"&#x2060;{i + 1}&#x2060;", temp[i], 1)
@@ -97,7 +98,7 @@ def main():
         return
     t = 0
     for page in pagegenerators.SearchPageGenerator(query, site=site, namespaces=namespaces, content=True):
-        success = save(site, page, pageprocess, summary, template=template, table=table, addrule=addrule, target_class=target_class, ignore_tags=ignore_tags)
+        success = save(site, page, pageprocess, summary, title = page.title(), template=template, table=table, addrule=addrule, target_class=target_class, ignore_tags=ignore_tags)
         if success:
             t += 1
             if t % 10 == 0:
