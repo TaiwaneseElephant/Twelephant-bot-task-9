@@ -10,7 +10,7 @@ def save(site, page, func = lambda x:x, summary:str = "", max_retry_times:int = 
       return False
     for _ in range(max_retry_times):
         try:
-            page.text = func(site, original_text, **kargs)
+            page.text = func(site, original_text, **kargs, page=page)
             if page.text != original_text:
                 page.save(summary, minor = True, bot=True)
                 return True
@@ -98,7 +98,7 @@ def main():
         return
     t = 0
     for page in pagegenerators.SearchPageGenerator(query, site=site, namespaces=namespaces, content=True):
-        success = save(site, page, pageprocess, summary, page=page, template=template, table=table, addrule=addrule, target_class=target_class, ignore_tags=ignore_tags)
+        success = save(site, page, pageprocess, summary, template=template, table=table, addrule=addrule, target_class=target_class, ignore_tags=ignore_tags)
         if success:
             t += 1
             if t % 10 == 0:
