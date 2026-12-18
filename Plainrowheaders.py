@@ -38,15 +38,15 @@ def save(site, page, func = lambda x:x, summary:str = "", max_retry_times:int = 
     print(f"The attempt to edit the page '{page.title()}' was stopped because of the error.", flush=True)
     return False
 
-def GetClasses(site, title:str, element:str):
+def GetClasses(element:str):
     classtext = CLASS_PATTERN.search(element)
     if classtext is None:
         return []
     else:
-        return site.expand_text(classtext.group(1)).split()
+        return classtext.group(1).split()
 
-def ChangeClass(site, title:str, element:str, changetable:dict, addclass:bool = True):
-    classes = GetClasses(site, title, element)
+def ChangeClass(element:str, changetable:dict, addclass:bool = True):
+    classes = GetClasses(element)
     for oldclass, newclass in changetable.items():
         if oldclass in classes:
             classes.remove(oldclass)
@@ -71,8 +71,8 @@ def pageprocess(site, page, text:str, template:str, table:dict, addrule, target_
             return f"&#x2060;{len(temp)}&#x2060;"
         content = re.sub(rf"<({ignore_tags})(?: [^>\n/]*)?>[\s\S]*?</\1 *>", remove_ignore_tags, content, flags=re.IGNORECASE)
     add = addrule.search(page.expand_text()) is not None
-    content = re.sub(rf"(?<![\n])([^\S\n]*[*:]*[^\S\n]*\{{\| *)(.*class.*=.*{target_class}.*)", lambda match : f"{template if add and (target_class in GetClasses(site, title, match.group(2))) else ''}\
-    {match.group(1)}{ChangeClass(site, title, match.group(2), table, add)}", content, flags=re.IGNORECASE)
+    content = re.sub(rf"(?<![\n])([^\S\n]*[*:]*[^\S\n]*\{{\| *)(.*class.*=.*{target_class}.*)", lambda match : f"{template if add and (target_class in GetClasses(match.group(2))) else ''}\
+    {match.group(1)}{ChangeClass(match.group(2), table, add)}", content, flags=re.IGNORECASE)
     if ignore_tags is not None:
         for i in range(len(temp)):
             content = content.replace(f"&#x2060;{i + 1}&#x2060;", temp[i], 1)
