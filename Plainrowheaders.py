@@ -10,7 +10,7 @@ def save(site, page, func = lambda x:x, summary:str = "", max_retry_times:int = 
       return False
     for _ in range(max_retry_times):
         try:
-            page.text = func(site, original_text, **kargs, page=page)
+            page.text = func(site, page, original_text, **kargs)
             if page.text != original_text:
                 page.save(summary, minor = True, bot=True)
                 return True
