@@ -76,7 +76,7 @@ def pageprocess(site, page, text:str, template:str, table:dict, addrule, target_
         content = re.sub(rf"<({ignore_tags})(?: [^>\n/]*)?>[\s\S]*?</\1 *>", remove_ignore_tags, content, flags=re.IGNORECASE)
     add = addrule.search(page.expand_text()) is not None
     content = re.sub(rf"(?<![^\n])([^\S\n]*[*#:]*[^\S\n]*\{{\|)(.*class.*=.*{target_class}.*)", lambda match : \
-f"{template + '\n' if add and (target_class in GetClasses(match.group(2))) else ''}{match.group(1)}{ChangeClass(match.group(2), table, add)}", content, flags=re.IGNORECASE)
+f"{(template + '\n') if add and (target_class in GetClasses(match.group(2))) else ''}{match.group(1)}{ChangeClass(match.group(2), table, add)}", content, flags=re.IGNORECASE)
     if ignore_tags is not None:
         for i in range(len(temp)):
             content = content.replace(f"&#x2060;{i + 1}&#x2060;", temp[i], 1)
