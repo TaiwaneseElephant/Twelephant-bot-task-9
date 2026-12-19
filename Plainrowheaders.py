@@ -10,7 +10,7 @@ def save(site, page, func = lambda x:x, summary:str = "", max_retry_times:int = 
       return False
     for _ in range(max_retry_times):
         try:
-            page.text = func(site, page, original_text, **kargs)
+            page.text = func(site, original_text, **kargs)
             if page.text != original_text:
                 page.save(summary, minor = True, bot=True)
                 return True
@@ -65,7 +65,7 @@ def ChangeClass(element:str, changetable:dict, addclass:bool = True):
         element += newclasstext
     return element.rstrip()
 
-def pageprocess(site, page, text:str, template:str, table:dict, addrule, target_class:str, ignore_tags:str = None):
+def pageprocess(site, text:str, template:str, table:dict, addrule, target_class:str, ignore_tags:str = None):
     content = text
     if ignore_tags is not None:
         content = content.replace("&#x2060;", "")
@@ -74,9 +74,12 @@ def pageprocess(site, page, text:str, template:str, table:dict, addrule, target_
             temp.append(match.group())
             return f"&#x2060;{len(temp)}&#x2060;"
         content = re.sub(rf"<({ignore_tags})(?: [^>\n/]*)?>[\s\S]*?</\1 *>", remove_ignore_tags, content, flags=re.IGNORECASE)
-    add = addrule.search(page.expand_text()) is not None
-    content = re.sub(rf"(?<![^\n])([^\S\n]*[*#:]*[^\S\n]*\{{\|)(.*class.*=.*{target_class}.*)", lambda match : \
-f"{(template + '\n') if add and (target_class in GetClasses(match.group(2))) else ''}{match.group(1)}{ChangeClass(match.group(2), table, add)}", content, flags=re.IGNORECASE)
+    addtext = ""
+    add = addrule.search(site.expand_text(content)) is not None
+    if add and (target_class in GetClasses(match.group(2))):
+        addtext = (template + "\n")
+    content = re.sub(rf"(?<![^\n])([^\S\n]*[*#:]*[^\S\n]*\{{\|)(.*class.*=.*{target_class}.*)", \
+        lambda match : f"{addtext}{match.group(1)}{ChangeClass(match.group(2), table, add)}", content, flags=re.IGNORECASE)
     if ignore_tags is not None:
         for i in range(len(temp)):
             content = content.replace(f"&#x2060;{i + 1}&#x2060;", temp[i], 1)
