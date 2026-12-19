@@ -47,11 +47,15 @@ def GetClasses(element:str):
 
 def ChangeClass(element:str, changetable:dict, addclass:bool = True):
     classes = GetClasses(element)
+    changed = False
     for oldclass, newclass in changetable.items():
         if oldclass in classes:
             classes.remove(oldclass)
+            changed = True
             if addclass and addclass not in classes:
                 classes.append(newclass)
+    if not changed:
+        return element
     if len(classes) > 0:
         newclasstext = f' class="{" ".join(classes)}"'
     else:
