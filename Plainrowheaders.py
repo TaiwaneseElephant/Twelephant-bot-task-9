@@ -52,7 +52,7 @@ def ChangeClass(element:str, changetable:dict, addclass:bool = True):
         if oldclass in classes:
             classes.remove(oldclass)
             changed = True
-            if addclass and addclass not in classes:
+            if addclass and newclass not in classes:
                 classes.append(newclass)
     if not changed:
         return element
