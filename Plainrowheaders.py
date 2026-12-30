@@ -106,6 +106,8 @@ def main():
         success = save(site, page, pageprocess, summary, title=page.title(), template=template, table=table, addrule=addrule, target_class=target_class, ignore_tags=ignore_tags)
         if success:
             t += 1
+            if t == 100:
+                return
             if t % 10 == 0:
                 try:
                     config = json.loads(pywikibot.Page(site, "User:Twelephant-bot/task/9/config.json").text)
